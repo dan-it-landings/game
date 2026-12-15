@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Математика: гра</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FFF7EC; --card:#FFFFFF; --ink:#22304A; --muted:#7A8499;
+    --blue:#3D6FF2; --blue-soft:#E6EDFF;
+    --green:#1FA971; --green-soft:#E2F7EE;
+    --red:#E5484D; --red-soft:#FDE8E8;
+    --amber:#D97706; --amber-soft:#FFF1D6;
+    --star:#FFB800; --star-off:#E4E1DA; --line:#EFE7DA;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:'Nunito',system-ui,sans-serif;background:var(--bg);color:var(--ink);
+       display:flex;justify-content:center;-webkit-tap-highlight-color:transparent;user-select:none}
+  .app{width:100%;max-width:560px;padding:20px 18px 28px;display:flex;flex-direction:column;min-height:100%}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:10px}
+  h1{font-size:22px;font-weight:900;letter-spacing:-.3px}
+  .total{display:flex;align-items:center;gap:6px;background:var(--card);border:2px solid var(--line);
+         border-radius:999px;padding:6px 14px;font-weight:900;font-size:18px;flex-shrink:0}
+  .total svg{width:20px;height:20px}
+  .screen{display:none;flex:1;flex-direction:column}
+  .screen.active{display:flex}
+  button{font-family:inherit;cursor:pointer;border:none}
+  .btn{background:var(--blue);color:#fff;font-weight:900;font-size:18px;border-radius:16px;padding:14px 22px;
+       box-shadow:0 4px 0 #2A52BD;transition:transform .08s}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #2A52BD}
+  .btn.ghost{background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+  .link{background:none;color:var(--muted);font-weight:800;font-size:14px;text-decoration:underline;padding:8px}
+  .home-link{align-self:flex-start;background:var(--card);border:2px solid var(--line);border-radius:12px;
+             padding:6px 12px;font-weight:800;font-size:14px;color:var(--ink);margin-bottom:14px}
+
+  /* Home */
+  .sections{display:flex;flex-direction:column;gap:14px}
+  .sec{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:20px;display:flex;align-items:center;
+       gap:16px;text-align:left;color:var(--ink);box-shadow:0 5px 0 var(--line)}
+  .sec:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+  .sec .ico{width:64px;height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;
+            font-size:34px;font-weight:900;flex-shrink:0}
+  .sec .ico.m{background:var(--blue-soft);color:var(--blue)}
+  .sec .ico.c{background:var(--amber-soft);color:var(--amber);font-size:26px;line-height:1}
+  .sec b{display:block;font-size:20px;font-weight:900}
+  .sec span{display:block;color:var(--muted);font-weight:700;font-size:14px;margin-top:2px}
+  .sec .st{margin-left:auto;font-weight:900;color:var(--ink);display:flex;align-items:center;gap:4px;font-size:16px;white-space:nowrap}
+  .sec .st svg{width:18px;height:18px}
+
+  /* Map */
+  .hint{color:var(--muted);font-weight:700;margin-bottom:16px;font-size:15px}
+  .levels{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .levels.many{grid-template-columns:repeat(4,1fr);gap:10px}
+  .lvl{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 6px 12px;
+       display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 4px 0 var(--line);color:var(--ink)}
+  .lvl .n{font-size:30px;font-weight:900;line-height:1}
+  .lvl .n small{font-size:18px;color:var(--muted);margin-right:2px}
+  .lvl .tag{font-size:11px;font-weight:800;color:var(--muted);line-height:1.1;text-align:center}
+  .levels.many .lvl{padding:10px 4px 9px;gap:4px;border-radius:16px}
+  .levels.many .lvl .n{font-size:24px}
+  .levels.many .stars svg{width:14px;height:14px}
+  .lvl.current{border-color:var(--blue);box-shadow:0 4px 0 var(--blue)}
+  .lvl.locked{opacity:.45;cursor:not-allowed}
+  .lvl:not(.locked):active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+  .stars{display:flex;gap:2px}
+  .stars svg{width:18px;height:18px}
+  .lock{font-size:13px;font-weight:800;color:var(--muted);height:18px}
+  .levels.many .lock{font-size:12px;height:14px}
+  .map-foot{margin-top:auto;padding-top:22px;text-align:center}
+
+  /* Play */
+  .topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .back{background:var(--card);border:2px solid var(--line);border-radius:12px;width:42px;height:42px;
+        font-size:20px;font-weight:900;color:var(--ink);flex-shrink:0}
+  .bar{flex:1;height:16px;background:var(--card);border:2px solid var(--line);border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--green);border-radius:999px;transition:width .35s}
+  .count{font-weight:900;font-size:15px;color:var(--muted);min-width:44px;text-align:right}
+  .meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-weight:800;font-size:14px;margin-bottom:14px}
+  .card{background:var(--card);border:2px solid var(--line);border-radius:28px;padding:34px 16px 28px;
+        text-align:center;transition:background .2s,border-color .2s}
+  .card.ok{background:var(--green-soft);border-color:var(--green)}
+  .card.bad{background:var(--red-soft);border-color:var(--red)}
+  .expr{font-size:clamp(46px,14vw,72px);font-weight:900;letter-spacing:-1px;display:flex;
+        justify-content:center;align-items:baseline;gap:.22em;flex-wrap:wrap}
+  .ans{min-width:1.6em;display:inline-flex;gap:.3em;justify-content:center;align-items:baseline}
+  .slot{border-bottom:5px solid var(--blue);min-width:1.4em;padding:0 .1em;color:var(--blue)}
+  .slot.empty::after{content:'?';color:#C9D3EE}
+  .card.ok .slot{color:var(--green);border-color:var(--green)}
+  .wrong{color:var(--red);text-decoration:line-through;text-decoration-thickness:6px}
+  .right{color:var(--green)}
+  .msg{min-height:26px;margin-top:14px;font-weight:800;font-size:17px;color:var(--muted)}
+  .card.bad .msg{color:var(--red)}
+  .card.ok .msg{color:var(--green)}
+  .repeat-tag{display:inline-block;margin-bottom:8px;font-size:13px;font-weight:900;color:#B7791F;
+              background:#FFF1D6;border-radius:999px;padding:3px 10px;visibility:hidden}
+  .repeat-tag.show{visibility:visible}
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+  .key{background:var(--card);border:2px solid var(--line);border-radius:16px;height:60px;font-size:26px;
+       font-weight:900;color:var(--ink);box-shadow:0 4px 0 var(--line)}
+  .key:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+  .key.go{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 4px 0 #2A52BD}
+  .key.del{font-size:22px}
+  .key.mk{background:var(--amber-soft);color:var(--amber);border-color:#F5D9A8;box-shadow:0 4px 0 #F5D9A8;font-size:22px}
+  .kbd-hint{text-align:center;color:var(--muted);font-size:13px;font-weight:700;margin-top:12px}
+  .shake{animation:shake .35s}
+  @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  .pop{animation:pop .3s}
+  @keyframes pop{50%{transform:scale(1.05)}}
+
+  /* Column arithmetic */
+  .ccard{padding:20px 10px 18px}
+  .cgrid{--n:4;--cw:min(50px, calc((min(100vw, 560px) - 92px) / var(--n)));
+         display:inline-grid;grid-template-columns:repeat(var(--n), var(--cw));
+         font-size:calc(var(--cw) * .78);font-weight:900;font-variant-numeric:tabular-nums;line-height:1;margin:0 auto}
+  .cgrid .c{height:calc(var(--cw) * 1.12);display:flex;align-items:center;justify-content:center;position:relative;border-radius:8px}
+  .cgrid .c.hl{background:var(--blue-soft)}
+  .cgrid .sign{color:var(--muted)}
+  .cgrid .mk{height:calc(var(--cw) * .78);font-size:.46em;color:var(--amber);cursor:pointer}
+  .cgrid .mk.off::after{content:'';width:.95em;height:.95em;border:2px dashed #E7D7BA;border-radius:50%}
+  .cgrid .mk.on span{background:var(--amber-soft);border-radius:8px;padding:.12em .2em}
+  .cgrid .mk.hl.off::after{border-color:var(--amber)}
+  .cgrid .rule{border-top:4px solid var(--ink);height:0;margin:4px 0 6px}
+  .cgrid .r{background:#F4F6FC;margin:0 2px;color:var(--blue)}
+  .cgrid .r.cur{box-shadow:inset 0 0 0 3px var(--blue);background:#fff}
+  .cgrid .r.cur::after{content:'?';color:#C9D3EE}
+  .cgrid .r.ok{color:var(--green);background:var(--green-soft)}
+  .cgrid .r.no{color:var(--green);background:var(--red-soft)}
+  .cgrid .r .wr{position:absolute;top:.04em;right:.08em;font-size:.42em;color:var(--red);
+                text-decoration:line-through;text-decoration-thickness:3px}
+  .card.ok .cgrid .r{background:transparent}
+
+  /* Result */
+  .result{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+  .big-stars{display:flex;gap:10px;margin:6px 0}
+  .big-stars svg{width:64px;height:64px;opacity:0;transform:scale(.3)}
+  .big-stars svg.in{animation:starIn .45s forwards}
+  @keyframes starIn{60%{opacity:1;transform:scale(1.2)}100%{opacity:1;transform:scale(1)}}
+  .result h2{font-size:30px;font-weight:900}
+  .result p{color:var(--muted);font-weight:700;font-size:17px;max-width:380px}
+  .stat{display:flex;gap:12px;margin:6px 0 10px}
+  .stat div{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 16px;min-width:96px}
+  .stat b{display:block;font-size:26px;font-weight:900}
+  .stat span{font-size:13px;color:var(--muted);font-weight:800}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .rules{margin-top:18px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;
+         font-size:14px;font-weight:700;color:var(--muted);line-height:1.5}
+  .rules b{color:var(--ink)}
+
+  /* Modal */
+  .modal{position:fixed;inset:0;background:rgba(34,48,74,.45);display:none;align-items:center;justify-content:center;padding:20px}
+  .modal.show{display:flex}
+  .modal .box{background:var(--card);border-radius:22px;padding:22px;max-width:340px;text-align:center}
+  .modal p{font-weight:800;margin-bottom:16px;font-size:17px}
+  .modal .actions .btn{font-size:16px;padding:12px 18px}
+  .btn.danger{background:var(--red);box-shadow:0 4px 0 #B3343A}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1 id="title">Математика</h1>
+    <div class="total" title="Усього зірочок"><span id="totalStars">0</span><svg viewBox="0 0 24 24"><path fill="#FFB800" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg></div>
+  </header>
+
+  <!-- Home -->
+  <section class="screen active" id="homeScreen">
+    <p class="hint">Обери розділ.</p>
+    <div class="sections">
+      <button class="sec" id="goMult">
+        <div class="ico m">×</div>
+        <div><b>Таблиця множення</b><span>від ×2 до ×10</span></div>
+        <div class="st" id="multStars"></div>
+      </button>
+      <button class="sec" id="goCol">
+        <div class="ico c">+<br>−</div>
+        <div><b>Додавання і віднімання</b><span>у стовпчик, до сотень тисяч</span></div>
+        <div class="st" id="colStars"></div>
+      </button>
+    </div>
+  </section>
+
+  <!-- Multiplication map -->
+  <section class="screen" id="mapScreen">
+    <button class="home-link" data-home>← Розділи</button>
+    <p class="hint">Проходь рівні по черзі. Кожен наступний відкривається, коли пройдено попередній.</p>
+    <div class="levels" id="levels"></div>
+    <div class="rules">
+      <b>Як грати.</b> Введи відповідь з клавіатури й натисни Enter. Приклади з помилкою повернуться трохи згодом.
+      Рівень пройдено, коли всі приклади розв'язано і правильних відповідей не менше 90%.<br>
+      <b>Зірочки:</b> ★★★ без жодної помилки, ★★ з однією помилкою, ★ рівень пройдено з повторної спроби.
+    </div>
+    <div class="map-foot"><button class="link" id="resetBtn">Почати множення спочатку</button></div>
+  </section>
+
+  <!-- Multiplication play -->
+  <section class="screen" id="playScreen">
+    <div class="topbar">
+      <button class="back" id="backBtn" aria-label="До рівнів">←</button>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="count" id="countTxt">0/10</div>
+    </div>
+    <div class="meta"><span id="lvlTxt">Множення на 2</span><span id="accTxt">Точність: —</span></div>
+    <div class="card" id="card">
+      <span class="repeat-tag" id="repeatTag">↻ повторюємо</span>
+      <div class="expr" id="expr"></div>
+      <div class="msg" id="msg">&nbsp;</div>
+    </div>
+    <div class="pad" id="pad"></div>
+    <p class="kbd-hint">Можна вводити з клавіатури: цифри, Backspace, Enter</p>
+  </section>
+
+  <!-- Column map -->
+  <section class="screen" id="colMapScreen">
+    <button class="home-link" data-home>← Розділи</button>
+    <p class="hint">Від двоцифрових чисел до сотень тисяч. Рівні відкриваються по черзі, приклади щоразу нові.</p>
+    <div class="levels many" id="colLevels"></div>
+    <div class="rules">
+      <b>Як грати.</b> Рахуй як у зошиті: починай з останньої цифри справа і рухайся вліво. Кожна цифра перевіряється одразу.
+      Коли переходиш через десяток, постав позначку <b>+1</b> (у додаванні) чи <b>−1</b> (у відніманні) над наступним стовпчиком:
+      натисни на кружечок, кнопку на екрані або клавішу «+» / «−».<br>
+      Рівень пройдено, коли всі 6 прикладів розв'язано і правильних цифр не менше 90%. Приклад з помилкою повернеться згодом.<br>
+      <b>Зірочки:</b> ★★★ без жодної помилки, ★★ з першої спроби, ★ з повторної спроби.
+    </div>
+    <div class="map-foot"><button class="link" id="colResetBtn">Почати стовпчик спочатку</button></div>
+  </section>
+
+  <!-- Column play -->
+  <section class="screen" id="colPlayScreen">
+    <div class="topbar">
+      <button class="back" id="colBackBtn" aria-label="До рівнів">←</button>
+      <div class="bar"><i id="colBarFill"></i></div>
+      <div class="count" id="colCountTxt">0/6</div>
+    </div>
+    <div class="meta"><span id="colLvlTxt">Рівень 1</span><span id="colAccTxt">Точність: —</span></div>
+    <div class="card ccard" id="colCard">
+      <span class="repeat-tag" id="colRepeatTag">↻ повторюємо</span>
+      <div><div class="cgrid" id="cgrid"></div></div>
+      <div class="msg" id="colMsg">&nbsp;</div>
+    </div>
+    <div class="pad" id="colPad"></div>
+    <p class="kbd-hint">З клавіатури: цифри, «+» або «−» для позначки, Enter — далі</p>
+  </section>
+
+  <!-- Result (shared) -->
+  <section class="screen" id="resultScreen">
+    <div class="result">
+      <div class="big-stars" id="bigStars"></div>
+      <h2 id="resTitle">Чудово!</h2>
+      <p id="resText"></p>
+      <div class="stat">
+        <div><b id="resAcc">100%</b><span>точність</span></div>
+        <div><b id="resErr">0</b><span>помилок</span></div>
+      </div>
+      <div class="actions" id="resActions"></div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <p id="modalTxt">Скинути весь прогрес і зірочки?</p>
+    <div class="actions">
+      <button class="btn ghost" id="noReset">Ні</button>
+      <button class="btn danger" id="yesReset">Так, скинути</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const PASS = 0.9;
+  const STAR = (on) => `<svg viewBox="0 0 24 24"><path fill="${on?'#FFB800':'#E4E1DA'}" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg>`;
+  const $ = id => document.getElementById(id);
+  function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id===id)); }
+  function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+  const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+  function load(key){ try { const s = localStorage.getItem(key); if (s) { const p = JSON.parse(s); if (p && p.stars) return p; } } catch(e){} return {stars:{}}; }
+  function store(key, p){ try { localStorage.setItem(key, JSON.stringify(p)); } catch(e){} }
+  function errWord(e){ const m10 = e % 10, m100 = e % 100;
+    return (m10 === 1 && m100 !== 11) ? 'помилка' : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'помилки' : 'помилок'; }
+
+  // ================= MULTIPLICATION =================
+  const LEVELS = [2,3,4,5,6,7,8,9,10];
+  const KEY = 'mnozhennia-progress-v1';
+  let progress = load(KEY);
+  function save(){ store(KEY, progress); }
+  const passed = l => (progress.stars[l]||0) > 0;
+  const unlocked = l => { const i = LEVELS.indexOf(l); return i === 0 || passed(LEVELS[i-1]); };
+  const totalStars = () => LEVELS.reduce((s,l)=>s+(progress.stars[l]||0),0);
+
+  // ================= COLUMN =================
+  const CKEY = 'stovpchyk-progress-v1';
+  let cprog = load(CKEY);
+  const PER_LEVEL = 6;
+  const MAG = {2:'десятки',3:'сотні',4:'тисячі',5:'дес. тисяч',6:'сот. тисяч'};
+  // op: '+', '-', 'mix'; a/b: digits; min/max: carries or borrows; zero: borrow across zero
+  const CL = [
+    {op:'+',a:2,b:2,min:0,max:0, t:'Додавання двоцифрових без переходу через десяток'},
+    {op:'+',a:2,b:2,min:1,max:9, t:'Додавання двоцифрових з переходом через десяток'},
+    {op:'-',a:2,b:2,min:0,max:0, t:'Віднімання двоцифрових без переходу'},
+    {op:'-',a:2,b:2,min:1,max:9, t:'Віднімання двоцифрових з переходом через десяток'},
+    {op:'mix',a:2,b:2,min:1,max:9, t:'Двоцифрові: додавання і віднімання'},
+    {op:'+',a:3,b:2,min:1,max:9, t:'Додавання: сотні і десятки'},
+    {op:'+',a:3,b:3,min:2,max:9, t:'Додавання трицифрових'},
+    {op:'-',a:3,b:2,min:1,max:9, t:'Віднімання: сотні і десятки'},
+    {op:'-',a:3,b:3,min:2,max:9, t:'Віднімання трицифрових'},
+    {op:'-',a:3,b:2,min:1,max:9,zero:1, t:'Віднімання через нуль'},
+    {op:'mix',a:3,b:3,min:1,max:9, t:'Трицифрові: додавання і віднімання'},
+    {op:'+',a:4,b:3,min:2,max:9, t:'Додавання з тисячами'},
+    {op:'+',a:4,b:4,min:2,max:9, t:'Додавання чотирицифрових'},
+    {op:'-',a:4,b:3,min:2,max:9, t:'Віднімання з тисячами'},
+    {op:'-',a:4,b:4,min:2,max:9, t:'Віднімання чотирицифрових'},
+    {op:'-',a:4,b:3,min:2,max:9,zero:1, t:'Тисячі: віднімання через нулі'},
+    {op:'mix',a:4,b:4,min:2,max:9, t:'Тисячі: додавання і віднімання'},
+    {op:'+',a:5,b:5,min:2,max:9, t:'Додавання десятків тисяч'},
+    {op:'-',a:5,b:5,min:2,max:9, t:'Віднімання десятків тисяч'},
+    {op:'-',a:5,b:4,min:2,max:9,zero:1, t:'Десятки тисяч: віднімання через нулі'},
+    {op:'mix',a:5,b:5,min:2,max:9, t:'Десятки тисяч: додавання і віднімання'},
+    {op:'+',a:6,b:6,min:3,max:9, t:'Додавання сотень тисяч'},
+    {op:'-',a:6,b:6,min:3,max:9, t:'Віднімання сотень тисяч'},
+    {op:'-',a:6,b:5,min:3,max:9,zero:1, t:'Сотні тисяч: віднімання через нулі'},
+    {op:'mix',a:6,b:6,min:3,max:9, t:'Фінал: сотні тисяч, додавання і віднімання'},
+  ];
+  const cPassed = i => (cprog.stars[i]||0) > 0;
+  const cUnlocked = i => i === 0 || cPassed(i-1);
+  const cTotal = () => CL.reduce((s,_,i)=>s+(cprog.stars[i]||0),0);
+
+  // ---------- home ----------
+  function renderHome(){
+    $('title').textContent = 'Математика';
+    const m = totalStars(), c = cTotal();
+    $('totalStars').textContent = m + c;
+    const starSm = STAR(true);
+    $('multStars').innerHTML = `${m}/${LEVELS.length*3} ${starSm}`;
+    $('colStars').innerHTML = `${c}/${CL.length*3} ${starSm}`;
+    show('homeScreen');
+  }
+  $('goMult').onclick = renderMap;
+  $('goCol').onclick = renderColMap;
+  document.querySelectorAll('[data-home]').forEach(b => b.onclick = renderHome);
+
+  // ---------- multiplication map ----------
+  function renderMap(){
+    $('title').textContent = 'Таблиця множення';
+    $('totalStars').textContent = totalStars();
+    const cur = LEVELS.find(l => unlocked(l) && !passed(l));
+    $('levels').innerHTML = LEVELS.map(l => {
+      const st = progress.stars[l]||0, lock = !unlocked(l);
+      return `<button class="lvl ${lock?'locked':''} ${l===cur?'current':''}" data-l="${l}" ${lock?'disabled':''}>
+        <span class="n"><small>×</small>${l}</span>
+        ${lock ? '<span class="lock">🔒 закрито</span>' : `<span class="stars">${STAR(st>=1)+STAR(st>=2)+STAR(st>=3)}</span>`}
+      </button>`;
+    }).join('');
+    show('mapScreen');
+  }
+  $('levels').addEventListener('click', e => {
+    const b = e.target.closest('.lvl'); if (!b || b.disabled) return;
+    startLevel(+b.dataset.l, 0);
+  });
+
+  // ---------- multiplication game ----------
+  let G = null;
+
+  function startLevel(level, tryNo){
+    G = { level, tryNo, queue: shuffle([1,2,3,4,5,6,7,8,9,10]).map(b=>({b, repeat:false})),
+          mastered: new Set(), attempts:0, correct:0, errors:0, input:'', locked:false, cur:null, timer:null };
+    $('lvlTxt').textContent = 'Множення на ' + level + (tryNo ? ' · спроба ' + (tryNo+1) : '');
+    show('playScreen');
+    next();
+  }
+
+  function next(){
+    clearTimeout(G.timer);
+    if (!G.queue.length) return finish();
+    G.cur = G.queue.shift();
+    G.input = ''; G.locked = false;
+    const card = $('card'); card.className = 'card';
+    $('repeatTag').classList.toggle('show', G.cur.repeat);
+    $('msg').innerHTML = '&nbsp;';
+    renderExpr(); renderStats();
+  }
+
+  function renderExpr(state){
+    const a = G.level, b = G.cur.b;
+    let ans;
+    if (state === 'bad') ans = `<span class="wrong">${G.input}</span><span class="right">${a*b}</span>`;
+    else ans = `<span class="slot ${G.input?'':'empty'}">${G.input}</span>`;
+    $('expr').innerHTML = `<span>${a}</span><span>×</span><span>${b}</span><span>=</span><span class="ans">${ans}</span>`;
+  }
+
+  function renderStats(){
+    const n = G.mastered.size;
+    $('barFill').style.width = (n*10) + '%';
+    $('countTxt').textContent = n + '/10';
+    $('accTxt').textContent = 'Точність: ' + (G.attempts ? Math.round(G.correct/G.attempts*100)+'%' : '—');
+  }
+
+  function type(d){
+    if (!G || G.locked) return;
+    if (G.input.length >= 3) return;
+    if (G.input === '' && d === '0') { G.input = '0'; } else if (G.input === '0') { G.input = d; } else G.input += d;
+    renderExpr();
+  }
+  function del(){ if (!G || G.locked) return; G.input = G.input.slice(0,-1); renderExpr(); }
+
+  function submit(){
+    if (!G) return;
+    if (G.locked) { if (G.waitNext) next(); return; }
+    if (!G.input) { $('card').classList.remove('shake'); void $('card').offsetWidth; $('card').classList.add('shake'); return; }
+    const right = G.level * G.cur.b, val = parseInt(G.input,10);
+    G.attempts++; G.locked = true;
+    const card = $('card');
+    if (val === right) {
+      G.correct++; G.mastered.add(G.cur.b);
+      card.className = 'card ok pop';
+      $('msg').textContent = ['Правильно!','Молодець!','Так тримати!','Чудово!'][Math.floor(Math.random()*4)];
+      renderExpr(); renderStats();
+      G.waitNext = false;
+      G.timer = setTimeout(next, 700);
+    } else {
+      G.errors++;
+      card.className = 'card bad shake';
+      $('msg').textContent = `${G.level} × ${G.cur.b} = ${right}. Цей приклад ще повернеться`;
+      renderExpr('bad'); renderStats();
+      const pos = Math.min(G.queue.length, 2 + Math.floor(Math.random()*2));
+      G.queue.splice(pos, 0, { b: G.cur.b, repeat:true });
+      G.waitNext = true;
+      G.timer = setTimeout(next, 2600);
+    }
+  }
+
+  function showResult(stars, acc, errors){
+    const big = $('bigStars');
+    big.innerHTML = STAR(stars>=1)+STAR(stars>=2)+STAR(stars>=3);
+    [...big.children].forEach((s,i)=> setTimeout(()=>s.classList.add('in'), 200 + i*250));
+    $('resAcc').textContent = Math.round(acc*100) + '%';
+    $('resErr').textContent = errors;
+    $('resErr').nextElementSibling.textContent = errWord(errors);
+    $('resActions').innerHTML = '';
+  }
+  function addAction(txt, cls, fn){ const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = txt; b.onclick = fn; $('resActions').appendChild(b); }
+
+  function finish(){
+    const acc = G.correct / G.attempts;
+    const ok = acc >= PASS;
+    let stars = 0;
+    if (ok) stars = G.errors === 0 ? 3 : (G.tryNo === 0 ? 2 : 1);
+    const prev = progress.stars[G.level]||0;
+    if (stars > prev) { progress.stars[G.level] = stars; save(); }
+    $('totalStars').textContent = totalStars();
+    showResult(stars, acc, G.errors);
+
+    const idx = LEVELS.indexOf(G.level), nextL = LEVELS[idx+1];
+    if (ok) {
+      $('resTitle').textContent = stars === 3 ? 'Ідеально!' : 'Рівень пройдено!';
+      $('resText').textContent = nextL
+        ? `Множення на ${G.level} вивчено. Відкрито рівень ×${nextL}.`
+        : 'Ти пройшов усю таблицю множення! Можна повернутися до будь-якого рівня й зібрати всі зірочки.';
+      addAction('До рівнів', 'ghost', renderMap);
+      if (nextL) addAction(`Далі: ×${nextL}`, '', () => startLevel(nextL, 0));
+      else { const l = G.level; addAction('Ще раз ×' + l, '', () => startLevel(l, 0)); }
+    } else {
+      $('resTitle').textContent = 'Майже вийшло!';
+      $('resText').textContent = `Потрібно не менше 90% правильних відповідей, а вийшло ${Math.round(acc*100)}%. Спробуй ще раз, у тебе вийде!`;
+      addAction('До рівнів', 'ghost', renderMap);
+      const lvl = G.level, t = G.tryNo + 1;
+      addAction('Спробувати ще', '', () => startLevel(lvl, t));
+    }
+    G = null;
+    show('resultScreen');
+  }
+
+  const keys = ['1','2','3','4','5','6','7','8','9','del','0','go'];
+  $('pad').innerHTML = keys.map(k => k==='del' ? '<button class="key del" data-k="del" aria-label="Стерти">⌫</button>'
+    : k==='go' ? '<button class="key go" data-k="go">OK</button>' : `<button class="key" data-k="${k}">${k}</button>`).join('');
+  $('pad').addEventListener('click', e => {
+    const b = e.target.closest('.key'); if (!b) return;
+    const k = b.dataset.k;
+    if (k === 'del') del(); else if (k === 'go') submit(); else type(k);
+  });
+  $('backBtn').onclick = () => { if (G) clearTimeout(G.timer); G = null; renderMap(); };
+
+  // ================= COLUMN: generator =================
+  const digs = n => String(n).split('').reverse().map(Number);
+  function carriesAdd(a,b){ const A=digs(a),B=digs(b); let c=0,k=0;
+    for (let i=0;i<Math.max(A.length,B.length);i++){ const s=(A[i]||0)+(B[i]||0)+c; c=s>9?1:0; k+=c; } return {k, z:false}; }
+  function borrowsSub(a,b){ const A=digs(a),B=digs(b); let br=0,k=0,z=false;
+    for (let i=0;i<A.length;i++){ if (br && A[i]===0) z=true; const d=A[i]-(B[i]||0)-br; br=d<0?1:0; k+=br; } return {k, z}; }
+  function randNum(len, zeroBias){
+    let s = String(rnd(1,9));
+    for (let i=1;i<len;i++) s += (zeroBias && i<len-1 && Math.random()<0.5) ? '0' : String(rnd(0,9));
+    return +s;
+  }
+  function genOne(def){
+    for (let t=0;t<20000;t++){
+      const op = def.op === 'mix' ? (Math.random()<0.5?'+':'-') : def.op;
+      let a = randNum(def.a, def.zero && op==='-'), b = randNum(def.b, false);
+      if (op === '+') {
+        if (b > a) [a,b] = [b,a];
+        const r = carriesAdd(a,b);
+        if (r.k < def.min || r.k > def.max) continue;
+        return {a,b,op,res:a+b};
+      } else {
+        if (a <= b) continue;
+        const res = a - b;
+        if (String(res).length !== String(a).length) continue;
+        const r = borrowsSub(a,b);
+        if (r.k < def.min || r.k > def.max) continue;
+        if (def.zero && !r.z) continue;
+        return {a,b,op,res};
+      }
+    }
+    return {a:47,b:38,op:'+',res:85};
+  }
+  function genSet(def, n){
+    const out = [], seen = new Set();
+    let guard = 0;
+    while (out.length < n && guard++ < 200){
+      const e = genOne(def), k = e.a+e.op+e.b;
+      if (seen.has(k)) continue;
+      seen.add(k); out.push(e);
+    }
+    // для змішаних рівнів: хоча б по два приклади кожної дії
+    if (def.op === 'mix'){
+      const cnt = o => out.filter(e=>e.op===o).length;
+      ['+','-'].forEach(o => { let g=0; while (cnt(o) < 2 && g++ < 50){
+        const e = genOne({...def, op:o}); const i = out.findIndex(x=>x.op!==o);
+        if (i>=0 && cnt(out[i].op) > 2) out[i] = e; else break; } });
+    }
+    return out;
+  }
+
+  // ================= COLUMN: map =================
+  function renderColMap(){
+    $('title').textContent = 'Додавання і віднімання';
+    $('totalStars').textContent = cTotal();
+    const cur = CL.findIndex((_,i) => cUnlocked(i) && !cPassed(i));
+    $('colLevels').innerHTML = CL.map((d,i) => {
+      const st = cprog.stars[i]||0, lock = !cUnlocked(i);
+      const sym = d.op==='mix' ? '±' : d.op==='+' ? '+' : '−';
+      return `<button class="lvl ${lock?'locked':''} ${i===cur?'current':''}" data-i="${i}" ${lock?'disabled':''} title="${d.t}">
+        <span class="n">${i+1}</span>
+        <span class="tag">${sym} ${MAG[d.a]}${d.zero?' · 0':''}</span>
+        ${lock ? '<span class="lock">🔒</span>' : `<span class="stars">${STAR(st>=1)+STAR(st>=2)+STAR(st>=3)}</span>`}
+      </button>`;
+    }).join('');
+    show('colMapScreen');
+  }
+  $('colLevels').addEventListener('click', e => {
+    const b = e.target.closest('.lvl'); if (!b || b.disabled) return;
+    startCol(+b.dataset.i, 0);
+  });
+
+  // ================= COLUMN: game =================
+  let C = null;
+  function startCol(i, tryNo){
+    const def = CL[i];
+    C = { i, def, tryNo, queue: genSet(def, PER_LEVEL).map(e=>({...e, repeat:false})),
+          done:0, total:PER_LEVEL, dTotal:0, dOk:0, errors:0, cur:null, timer:null };
+    $('colLvlTxt').textContent = `Рівень ${i+1}` + (tryNo ? ` · спроба ${tryNo+1}` : '') + ` · ${def.t}`;
+    show('colPlayScreen');
+    renderColPad();
+    colNext();
+  }
+
+  function colNext(){
+    clearTimeout(C.timer);
+    if (!C.queue.length) return colFinish();
+    const e = C.queue.shift();
+    const R = digs(e.res);
+    const W = Math.max(String(e.a).length, String(e.b).length, R.length);
+    C.cur = e; C.R = R; C.W = W; C.pos = 0; C.cells = []; C.marks = new Set();
+    C.hadErr = false; C.locked = false; C.waitNext = false;
+    $('colCard').className = 'card ccard';
+    $('colRepeatTag').classList.toggle('show', e.repeat);
+    $('colMsg').innerHTML = '&nbsp;';
+    renderColPad();
+    renderGrid(); renderColStats();
+  }
+
+  function renderGrid(){
+    const e = C.cur, W = C.W, N = W + 1, A = digs(e.a), B = digs(e.b);
+    const col = c => N - c; // c = 0 одиниці
+    const at = (r, c) => `grid-row:${r};grid-column:${col(c)}`;
+    const active = C.locked ? -1 : C.pos;
+    const mkTxt = e.op === '+' ? '+1' : '−1';
+    let h = '';
+    for (let c=1;c<W;c++){
+      const on = C.marks.has(c), hl = !C.locked && c === C.pos + 1;
+      h += `<div class="c mk ${on?'on':'off'} ${hl?'hl':''}" data-m="${c}" style="${at(1,c)}">${on?`<span>${mkTxt}</span>`:''}</div>`;
+    }
+    for (let c=0;c<A.length;c++) h += `<div class="c ${c===active?'hl':''}" style="${at(2,c)}">${A[c]}</div>`;
+    h += `<div class="c sign" style="grid-row:3;grid-column:1">${e.op==='+'?'+':'−'}</div>`;
+    for (let c=0;c<B.length;c++) h += `<div class="c ${c===active?'hl':''}" style="${at(3,c)}">${B[c]}</div>`;
+    h += `<div class="rule" style="grid-row:4;grid-column:1 / -1"></div>`;
+    for (let c=0;c<C.R.length;c++){
+      const v = C.cells[c];
+      let cls = 'r', inner = '';
+      if (v) { cls += v.ok ? ' ok' : ' no'; inner = v.ok ? v.d : `<span class="wr">${v.d}</span>${v.right}`; }
+      else if (c === active) cls += ' cur';
+      h += `<div class="c ${cls}" style="${at(5,c)}">${inner}</div>`;
+    }
+    const g = $('cgrid');
+    g.style.setProperty('--n', N);
+    g.innerHTML = h;
+  }
+
+  function renderColStats(){
+    $('colBarFill').style.width = (C.done / C.total * 100) + '%';
+    $('colCountTxt').textContent = C.done + '/' + C.total;
+    $('colAccTxt').textContent = 'Точність: ' + (C.dTotal ? Math.round(C.dOk/C.dTotal*100)+'%' : '—');
+  }
+
+  function renderColPad(){
+    const mk = C && C.cur && C.cur.op === '-' ? '−1' : '+1';
+    const ks = ['1','2','3','4','5','6','7','8','9','mk','0','go'];
+    $('colPad').innerHTML = ks.map(k => k==='mk' ? `<button class="key mk" data-k="mk" aria-label="Позначка ${mk}">${mk}</button>`
+      : k==='go' ? '<button class="key go" data-k="go">Далі</button>' : `<button class="key" data-k="${k}">${k}</button>`).join('');
+  }
+
+  function toggleMark(c){
+    if (!C || !C.cur || c < 1 || c >= C.W) return;
+    if (C.marks.has(c)) C.marks.delete(c); else C.marks.add(c);
+    renderGrid();
+  }
+
+  function colType(d){
+    if (!C || C.locked) return;
+    const right = C.R[C.pos], dv = +d, ok = dv === right;
+    C.cells[C.pos] = {d:dv, ok, right};
+    C.dTotal++;
+    if (ok) C.dOk++; else { C.errors++; C.hadErr = true; }
+    C.pos++;
+    if (C.pos >= C.R.length) { renderGrid(); colDone(); }
+    else { renderGrid(); if (!ok) { const cd = $('colCard'); cd.classList.remove('shake'); void cd.offsetWidth; cd.classList.add('shake'); } }
+    renderColStats();
+  }
+
+  function colDone(){
+    C.locked = true;
+    renderGrid();
+    const card = $('colCard'), e = C.cur;
+    if (!C.hadErr) {
+      C.done++;
+      card.className = 'card ccard ok pop';
+      $('colMsg').textContent = ['Правильно!','Молодець!','Так тримати!','Чудово!'][Math.floor(Math.random()*4)];
+      C.timer = setTimeout(colNext, 1100);
+    } else {
+      card.className = 'card ccard bad shake';
+      $('colMsg').textContent = `${e.a} ${e.op==='+'?'+':'−'} ${e.b} = ${e.res}. Цей приклад ще повернеться`;
+      const pos = Math.min(C.queue.length, 2 + Math.floor(Math.random()*2));
+      C.queue.splice(pos, 0, {a:e.a, b:e.b, op:e.op, res:e.res, repeat:true});
+      C.waitNext = true;
+      C.timer = setTimeout(colNext, 4000);
+    }
+    renderColStats();
+  }
+
+  function colGo(){
+    if (!C) return;
+    if (C.locked) { if (C.waitNext) colNext(); return; }
+    const cd = $('colCard'); cd.classList.remove('shake'); void cd.offsetWidth; cd.classList.add('shake');
+  }
+
+  function colFinish(){
+    const acc = C.dTotal ? C.dOk / C.dTotal : 1;
+    const ok = acc >= PASS;
+    let stars = 0;
+    if (ok) stars = C.errors === 0 ? 3 : (C.tryNo === 0 ? 2 : 1);
+    if (stars > (cprog.stars[C.i]||0)) { cprog.stars[C.i] = stars; store(CKEY, cprog); }
+    $('totalStars').textContent = cTotal();
+    showResult(stars, acc, C.errors);
+    const i = C.i, hasNext = i + 1 < CL.length;
+    if (ok) {
+      $('resTitle').textContent = stars === 3 ? 'Ідеально!' : 'Рівень пройдено!';
+      $('resText').textContent = hasNext
+        ? `Рівень ${i+1} пройдено. Відкрито рівень ${i+2}: ${CL[i+1].t.toLowerCase()}.`
+        : 'Ти пройшов усі рівні! Приклади щоразу нові, тож можна грати знову й зібрати всі зірочки.';
+      addAction('До рівнів', 'ghost', renderColMap);
+      if (hasNext) addAction(`Далі: рівень ${i+2}`, '', () => startCol(i+1, 0));
+      else addAction('Ще раз', '', () => startCol(i, 0));
+    } else {
+      $('resTitle').textContent = 'Майже вийшло!';
+      $('resText').textContent = `Потрібно не менше 90% правильних цифр, а вийшло ${Math.round(acc*100)}%. Спробуй ще раз, приклади будуть нові!`;
+      addAction('До рівнів', 'ghost', renderColMap);
+      const t = C.tryNo + 1;
+      addAction('Спробувати ще', '', () => startCol(i, t));
+    }
+    C = null;
+    show('resultScreen');
+  }
+
+  $('colPad').addEventListener('click', e => {
+    const b = e.target.closest('.key'); if (!b || !C) return;
+    const k = b.dataset.k;
+    if (k === 'mk') toggleMark(C.pos + 1); else if (k === 'go') colGo(); else colType(k);
+  });
+  $('cgrid').addEventListener('click', e => {
+    const m = e.target.closest('[data-m]'); if (m) toggleMark(+m.dataset.m);
+  });
+  $('colBackBtn').onclick = () => { if (C) clearTimeout(C.timer); C = null; renderColMap(); };
+
+  // ================= keyboard =================
+  document.addEventListener('keydown', e => {
+    const active = document.querySelector('.screen.active').id;
+    if (active === 'resultScreen') {
+      if (e.key === 'Enter') { const last = $('resActions').lastElementChild; if (last) { e.preventDefault(); last.click(); } }
+      return;
+    }
+    if (active === 'playScreen') {
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); type(e.key); }
+      else if (e.key === 'Backspace') { e.preventDefault(); del(); }
+      else if (e.key === 'Enter') { e.preventDefault(); submit(); }
+      else if (e.key === 'Escape') { if (G) clearTimeout(G.timer); G = null; renderMap(); }
+      return;
+    }
+    if (active === 'colPlayScreen' && C) {
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); colType(e.key); }
+      else if (['+','-','=','_',' ','ArrowUp'].includes(e.key)) { e.preventDefault(); toggleMark(C.pos + 1); }
+      else if (e.key === 'Enter') { e.preventDefault(); colGo(); }
+      else if (e.key === 'Escape') { clearTimeout(C.timer); C = null; renderColMap(); }
+    }
+  });
+
+  // ================= reset =================
+  let resetWhat = null;
+  $('resetBtn').onclick = () => { resetWhat = 'mult'; $('modalTxt').textContent = 'Скинути прогрес і зірочки таблиці множення?'; $('modal').classList.add('show'); };
+  $('colResetBtn').onclick = () => { resetWhat = 'col'; $('modalTxt').textContent = 'Скинути прогрес і зірочки додавання і віднімання?'; $('modal').classList.add('show'); };
+  $('noReset').onclick = () => $('modal').classList.remove('show');
+  $('yesReset').onclick = () => {
+    $('modal').classList.remove('show');
+    if (resetWhat === 'mult') { progress = {stars:{}}; save(); renderMap(); }
+    else { cprog = {stars:{}}; store(CKEY, cprog); renderColMap(); }
+  };
+
+  window.__test = { CL, genSet, carriesAdd, borrowsSub };
+  renderHome();
+})();
+</script>
+</body>
+</html>
